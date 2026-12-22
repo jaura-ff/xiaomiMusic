@@ -1,0 +1,43 @@
+name: Build iPhone IPA
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - name: Test music links
+        run: |
+          set -euo pipefail
+          swiftc BlueRoom/MusicRoute.swift Tests/main.swift -o "$RUNNER_TEMP/route-tests"
+          "$RUNNER_TEMP/route-tests"
+      - name: Build unsigned device app
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -project BlueRoom.xcodeproj -target BlueRoom \
+            -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/device" build
+          app="$RUNNER_TEMP/device/BlueRoom.app"
+          plutil -lint "$app/Info.plist"
+          test -x "$app/BlueRoom"
+          cd "$RUNNER_TEMP"
+          mkdir -p Payload
+          ditto "$app" Payload/BlueRoom.app
+          /usr/bin/zip -qry BlueRoom-unsigned.ipa Payload
+          unzip -tq BlueRoom-unsigned.ipa
+          shasum -a 256 BlueRoom-unsigned.ipa
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: BlueRoom-iPhone-unsigned
+          path: ${{ runner.temp }}/BlueRoom-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
