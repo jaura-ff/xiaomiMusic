@@ -18,7 +18,11 @@ private struct OfficialPage: UIViewControllerRepresentable {
 struct MusicHub: View {
     @AppStorage("music.source") private var selected = MusicSource.netease.rawValue
     @State private var input = ""
-    @State private var page: Destination?
+    @ObservedObject var mode: BlueMode
+    private var page: Destination? {
+        get { mode.website.map { Destination(url: $0) } }
+        nonmutating set { mode.website = newValue?.url }
+    }
     @State private var notice = ""
     @FocusState private var editing: Bool
 
@@ -92,7 +96,7 @@ struct MusicHub: View {
             .scrollDismissesKeyboard(.interactively)
             .background(LinearGradient(colors: [Color.teal.opacity(0.20), Color.black], startPoint: .topLeading, endPoint: .bottomTrailing))
             .navigationTitle("找音乐")
-            .sheet(item: $page) { item in
+            .sheet(item: Binding(get: { page }, set: { page = $0 })) { item in
                 OfficialPage(url: item.url).ignoresSafeArea()
             }
             .alert("无法打开", isPresented: Binding(get: { !notice.isEmpty }, set: { if !$0 { notice = "" } })) {
@@ -147,3 +151,4 @@ struct MusicHub: View {
         }
     }
 }
+

@@ -55,3 +55,32 @@ enum MusicSource: String, CaseIterable, Identifiable {
         return nil
     }
 }
+
+// Input must come from an explicit user action or an authorized transcript source.
+enum BlueCommand: Equatable {
+    case enter, leave, platform(MusicSource), search(String), ignored
+
+    static func parse(_ text: String, active: Bool) -> BlueCommand {
+        let edges = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "，,。.!！?？、：:"))
+        var body = text.trimmingCharacters(in: edges)
+        if body.hasPrefix("小爱同学") {
+            body = String(body.dropFirst(4)).trimmingCharacters(in: edges)
+        }
+        let key = body.components(separatedBy: edges).joined().lowercased()
+        switch key {
+        case "蓝调模式", "蓝调模式切换到我的自研系统": return .enter
+        case "退出蓝调模式": return .leave
+        default: break
+        }
+        guard active else { return .ignored }
+        switch key {
+        case "切换网易云", "切换网易云音乐", "切换到网易云", "切换到网易云音乐": return .platform(.netease)
+        case "切换qq", "切换qq音乐", "切换到qq", "切换到qq音乐": return .platform(.qq)
+        case "切换酷狗", "切换酷狗音乐", "切换到酷狗", "切换到酷狗音乐": return .platform(.kugou)
+        default:
+            guard body.hasPrefix("搜索") else { return .ignored }
+            let term = String(body.dropFirst(2)).trimmingCharacters(in: edges)
+            return term.isEmpty ? .ignored : .search(term)
+        }
+    }
+}

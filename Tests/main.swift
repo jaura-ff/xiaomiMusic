@@ -28,3 +28,22 @@ for address in ["https://music.163.com.example.org", "https://y.qq.com@other.exa
     precondition(MusicSource.source(for: URL(string: address)!) == nil)
 }
 print("MusicRoute tests passed")
+
+for phrase in ["小爱同学，蓝调模式。", "小爱同学 蓝调模式", "蓝调模式", "小爱同学，蓝调模式。切换到我的自研系统"] {
+    for active in [true, false] {
+        precondition(BlueCommand.parse(phrase, active: active) == .enter)
+    }
+}
+for other in ["小爱同学，打开客厅灯", "别开蓝调模式", "蓝调模式是什么", "小爱同学", "", "蓝调模式播放音乐"] {
+    precondition(BlueCommand.parse(other, active: false) == .ignored)
+}
+precondition(BlueCommand.parse("小爱同学，退出蓝调模式。", active: true) == .leave)
+precondition(BlueCommand.parse("搜索晴天", active: false) == .ignored)
+precondition(BlueCommand.parse("切换QQ音乐", active: false) == .ignored)
+precondition(BlueCommand.parse("小爱同学，切换到 QQ 音乐", active: true) == .platform(.qq))
+precondition(BlueCommand.parse("切换网易云", active: true) == .platform(.netease))
+precondition(BlueCommand.parse("切换到酷狗音乐", active: true) == .platform(.kugou))
+precondition(BlueCommand.parse("搜索 A+B & C。", active: true) == .search("A+B & C"))
+precondition(BlueCommand.parse("搜索", active: true) == .ignored)
+precondition(BlueCommand.parse("小爱同学，关灯", active: true) == .ignored)
+print("Blue mode command tests passed")

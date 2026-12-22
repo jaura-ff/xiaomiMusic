@@ -4,12 +4,21 @@ import MediaPlayer
 import UniformTypeIdentifiers
 
 @main
+@MainActor
 struct BlueRoomApp: App {
-    var body: some Scene { WindowGroup { TabView {
-        MusicHub().tabItem { Label("找音乐", systemImage: "music.note.list") }
-        ScenePanel().tabItem { Label("音箱遥控", systemImage: "hifispeaker") }
-        PlayerScreen().tabItem { Label("蓝牙播放", systemImage: "music.note") }
-    }.tint(.mint).preferredColorScheme(.dark) } }
+    @StateObject private var mode = BlueMode.shared
+    var body: some Scene {
+        WindowGroup {
+            VStack(spacing: 0) {
+                ModePanel(mode: mode)
+                TabView(selection: $mode.tab) {
+                    MusicHub(mode: mode).tabItem { Label("找音乐", systemImage: "music.note.list") }.tag(0)
+                    ScenePanel().tabItem { Label("音箱遥控", systemImage: "hifispeaker") }.tag(1)
+                    PlayerScreen().tabItem { Label("蓝牙播放", systemImage: "music.note") }.tag(2)
+                }
+            }.tint(.mint).preferredColorScheme(.dark)
+        }
+    }
 }
 
 struct VolumeBar: UIViewRepresentable {
@@ -194,4 +203,5 @@ struct ScenePanel: View {
         }
     }
 }
+
 
